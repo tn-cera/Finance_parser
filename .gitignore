@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.db*
+.env
+*.xlsx
+*.csv
+*.jpg
+*.png
+.streamlit/secrets.toml
+mlruns/
+mlartifacts/
