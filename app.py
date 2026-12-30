@@ -54,6 +54,10 @@ def digest(data):
 
 
 scope = digest(repr((file.name if file else '', sheet, headers)).encode() + (source or b''))
+dataset = side.radio('Ledger', ['Practice', 'My sales'])
+if dataset == 'Practice':
+    scope = digest(('practice' + scope).encode())
+    st.info('Practice ledger · Switch to My sales for real transactions.')
 records = ledger(scope)
 side.caption('Reuse the same original workbook or sheet settings to reopen this ledger.')
 page = side.radio('Workspace', ['Review receipt', 'Sales history'])
@@ -80,7 +84,8 @@ if page == 'Sales history':
 
 left, right = st.columns([2, 3], gap='large')
 with left:
-    kind = st.selectbox('Receipt type', ['Demo', 'Printed / UPI', 'Handwritten', 'Mixed', 'Paste text'])
+    types = ['Printed / UPI', 'Handwritten', 'Mixed', 'Paste text']
+    kind = st.selectbox('Receipt type', ['Demo'] + types if dataset == 'Practice' else types)
     raw = b''
     if kind in ('Demo', 'Paste text'):
         text = st.text_area('Receipt text', sample if kind == 'Demo' else '', height=210, key=kind)
@@ -115,7 +120,7 @@ if not text.strip():
     st.stop()
 
 receipt_id = digest(raw or text.strip().encode())
-prefix = scope + receipt_id + digest(text.encode())
+prefix = scope + kind + receipt_id + digest(text.encode())
 aliases, mapping = {}, {}
 for record in records:
     if record['kind'] == kind and record['remember']:
@@ -146,7 +151,7 @@ with right:
         if field in values:
             errors.append(f'Choose just one {field}. Set the other line to Other.')
         values[field] = value
-        if label != 'Unlabelled' and re.search('[A-Za-z]', label):
+        if label != 'Unlabelled' and re.search('[A-Za-z]', label) and not re.search(r'\d', label):
             learned[fields.norm(label)] = field
     st.markdown('**Destination columns**')
     for field, value in values.items():
@@ -164,7 +169,11 @@ with right:
             errors.append(str(exc))
     if not {'Date', 'Amount'} <= chosen.keys():
         errors.append('Add and map a Date and Amount before approval.')
+    values = {field: values[field] for field in chosen}
+    learned = {label: field for label, field in learned.items() if field in chosen}
     txn = values.get('Transaction_ID', '').strip().upper()
+    if txn and any(r['values'].get('Transaction_ID', '').upper() == txn for r in records):
+        errors.append('Transaction reference already approved in this ledger.')
     if txn and 'Transaction_ID' in chosen:
         idx = headers.index(chosen['Transaction_ID'])
         if any(str(r[idx]).strip().upper() == txn for r in existing):

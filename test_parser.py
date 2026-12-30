@@ -38,6 +38,10 @@ class ParserTests(unittest.TestCase):
                          [('Unlabelled', 'Rahul Patil'), ('Date', '30/12/2026'),
                           ('Total', '500'), ('Paid', 'UPI')])
 
+    def test_screenshot_amount(self):
+        self.assertEqual(fields.extract('₹500.00'), [('Amount', '₹500.00')])
+        self.assertEqual(fields.extract('500'), [('Unlabelled', '500')])
+
     def test_money(self):
         self.assertEqual(fields.validate('Amount', '₹1,23,456.7'), '123456.70')
         for value in ('1O00', '12,34', '0', '-100', '2.123'):
@@ -85,6 +89,6 @@ class ParserTests(unittest.TestCase):
         self.assertTrue(app.success)
         app.run()
         self.assertIn('Already recorded', app.warning[0].value)
-        app.radio[0].set_value('Sales history').run()
+        app.radio[1].set_value('Sales history').run()
         self.assertFalse(app.exception)
         self.assertEqual(app.metric[1].value, '₹1,000.00')

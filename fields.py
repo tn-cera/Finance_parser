@@ -51,6 +51,9 @@ def extract(text):
         if re.fullmatch(r'\d{1,4}[-/]\d{1,2}[-/]\d{2,4}', line):
             rows.append(('Date', line))
             continue
+        if re.fullmatch(r'(?:₹|INR|Rs\.?)\s*[\d,.]+', line, re.I):
+            rows.append(('Amount', line))
+            continue
         if line.lower() in ('cash', 'upi', 'card'):
             rows.append(('Mode', line))
             continue
